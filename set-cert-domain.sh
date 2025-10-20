@@ -34,6 +34,6 @@ sed -Ei "s|http://portal|https://portal|g" ./synctree/deploy/credentials
 
 # Change domain name
 sed -i "s/your-domain.com/$DOMAIN_NAME/g" ./synctree/deploy/credentials
-
+sed -i "s/your-domain.com/$DOMAIN_NAME/g" ./synctree/conf.d/runtime.conf
 
 
