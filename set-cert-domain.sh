@@ -31,6 +31,7 @@ sed -Ei "s|http://studio|https://studio|g" ./synctree/deploy/credentials
 sed -Ei "s|http://tool|https://tool|g" ./synctree/deploy/credentials
 sed -Ei "s|http://api|https://api|g" ./synctree/deploy/credentials
 sed -Ei "s|http://portal|https://portal|g" ./synctree/deploy/credentials
+sed -Ei "s|http://portal-admin|https://portal-admin|g" ./synctree/deploy/credentials
 
 # Change domain name
 sed -i "s/your-domain.com/$DOMAIN_NAME/g" ./synctree/deploy/credentials
