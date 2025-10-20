@@ -4,14 +4,14 @@ metadata:
   name: "synctree-ingress"
   namespace: synctree
   annotations:
-    kubernetes.io/ingress.class: alb
-    alb.ingress.kubernetes.io/target-type: instance
+    alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/scheme: internet-facing
     alb.ingress.kubernetes.io/healthcheck-path: /ping.html
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
     alb.ingress.kubernetes.io/actions.ssl-redirect: '{"Type": "redirect", "RedirectConfig": { "Protocol": "HTTPS", "Port": "443", "StatusCode": "HTTP_301"}}'
     alb.ingress.kubernetes.io/certificate-arn: YOUR-CERT-ARN
 spec:
+  ingressClassName: alb
   rules:
   - host: studio.YOUR-DOMAIN
     http:
@@ -30,7 +30,7 @@ spec:
         pathType: Prefix
         backend:
           service:
-            name: synctree-tool
+            name: synctree-runtime
             port:
               number: 80 
   - host: api.YOUR-DOMAIN
@@ -40,7 +40,7 @@ spec:
         pathType: Prefix
         backend:
           service:
-            name: synctree-tool-proxy
+            name: synctree-runtime
             port:
               number: 80 
   - host: portal.YOUR-DOMAIN
@@ -63,4 +63,14 @@ spec:
             name: synctree-portal-admin
             port:
               number: 80
-
+### 운영에만 설정              
+  # - host: deploy.YOUR-DOMAIN
+  #   http:
+  #     paths:
+  #     - path: /
+  #       pathType: Prefix
+  #       backend:
+  #         service:
+  #           name: synctree-deploy-agent
+  #           port:
+  #             number: 80
