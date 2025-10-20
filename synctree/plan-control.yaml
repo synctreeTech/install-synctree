@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: synctree-plan-control
+  namespace: synctree
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: plan-control #label setting
+  template:
+    metadata:
+      labels:
+        app: plan-control #label setting
+    spec:
+      containers:
+        - name: synctree-plan-control
+          image: repo.synctreestudio.com/synctree-studio-project/synctree-plan-control:1.0.7.5
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+              name: plan-control
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: deploy-configmap
+              mountPath: "/root/deploy"
+            - name: nginx-plan-control-conf
+              mountPath: "/etc/nginx/sites-enabled"
+            - name: log
+              mountPath: "/home/ubuntu/apps/synctree-plan-control/logs"
+          command: ["/bin/bash", "-c", "sh /root/deploy/deploy-plan-control.sh"]
+      volumes:
+        - name: deploy-configmap
+          configMap:
+            name: deploy-configmap
+        - name: nginx-plan-control-conf
+          configMap:
+            name: nginx-plan-control-conf
+        - name: log
+          hostPath:
+            path: "/var/log/synctree/logs-group/plan-control-log"
+            type: DirectoryOrCreate
+      imagePullSecrets:
+        - name: private-repo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: synctree-plan-control
+  namespace: synctree
+  labels:
+    app: plan-control #label setting
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+  selector:
+    app: plan-control
+

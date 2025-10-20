@@ -1,0 +1,174 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: synctree-portal-admin
+  namespace: synctree
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: portal-admin #label setting
+  template:
+    metadata:
+      labels:
+        app: portal-admin #label setting
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  values:
+                  - portal-admin
+                  operator: In
+              topologyKey: "kubernetes.io/hostname"
+      containers:
+      - name: synctree-portal-admin
+        image: repo.synctreestudio.com/synctree-studio-project/synctree-portal:2.2.14.5
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+          name: portal-admin
+        securityContext:
+          privileged: true
+        env:
+        - name: SYNCTREE_LOG_FILENAME
+          value: "synctree.log"
+        volumeMounts:
+        - name: deploy-configmap
+          mountPath: "/root/deploy"
+        - name: nginx-portal-admin-conf
+          mountPath: "/etc/nginx/sites-enabled"
+        - name: log
+          mountPath: "/home/ubuntu/apps/synctree-portal/logs"
+        - name: user-storage
+          mountPath: "/home/ubuntu/user-storage"
+        - name: shared
+          mountPath: "/home/ubuntu/shared"
+        command: ["/bin/bash", "-c", "sh /root/deploy/deploy.sh"]
+      volumes:
+      - name: deploy-configmap
+        configMap:
+          name: deploy-configmap
+      - name: nginx-portal-admin-conf
+        configMap:
+          name: nginx-portal-admin-conf
+      - name: log
+        hostPath:
+          path: "/var/log/synctree/logs-group/portal-admin-log"
+          type: DirectoryOrCreate
+      - name: user-storage
+        hostPath:
+          path: "/data/store"
+          type: DirectoryOrCreate
+      - name: shared
+        hostPath:
+          path: "/data/shared"
+          type: DirectoryOrCreate
+      imagePullSecrets:
+        - name: private-repo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: synctree-portal
+  namespace: synctree
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: portal #label setting
+  template:
+    metadata:
+      labels:
+        app: portal #label setting
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  values:
+                  - portal
+                  operator: In
+              topologyKey: "kubernetes.io/hostname"
+      containers:
+      - name: synctree-portal
+        image: repo.synctreestudio.com/synctree-studio-project/synctree-portal:2.2.14.5
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+          name: portal
+        securityContext:
+          privileged: true
+        env:
+        - name: SYNCTREE_LOG_FILENAME
+          value: "synctree.log"
+        volumeMounts:
+        - name: deploy-configmap
+          mountPath: "/root/deploy"
+        - name: nginx-portal-conf
+          mountPath: "/etc/nginx/sites-enabled"
+        - name: log
+          mountPath: "/home/ubuntu/apps/synctree-portal/logs"
+        - name: user-storage
+          mountPath: "/home/ubuntu/user-storage"
+        - name: shared
+          mountPath: "/home/ubuntu/shared"
+        command: ["/bin/bash", "-c", "sh /root/deploy/deploy.sh"]
+      volumes:
+      - name: deploy-configmap
+        configMap:
+          name: deploy-configmap
+      - name: nginx-portal-conf
+        configMap:
+          name: nginx-portal-conf
+      - name: log
+        hostPath:
+          path: "/var/log/synctree/logs-group/portal-log"
+          type: DirectoryOrCreate
+      - name: user-storage
+        hostPath:
+          path: "/data/store"
+          type: DirectoryOrCreate
+      - name: shared
+        hostPath:
+          path: "/data/shared"
+          type: DirectoryOrCreate
+      imagePullSecrets:
+        - name: private-repo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: synctree-portal-admin
+  namespace: synctree
+  labels:
+    app: portal-admin #label setting
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+  selector:
+    app: portal-admin
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: synctree-portal
+  namespace: synctree
+  labels:
+    app: portal #label setting
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+  selector:
+    app: portal
+

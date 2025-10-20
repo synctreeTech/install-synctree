@@ -1,0 +1,141 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: synctree-runtime
+  namespace: synctree
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: runtime #label setting
+  template:
+    metadata:
+      labels:
+        app: runtime #label setting
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  values:
+                  - runtime
+                  operator: In
+              topologyKey: "kubernetes.io/hostname"
+      containers:
+      - name: synctree-runtime
+        image: repo.synctreestudio.com/synctree-studio-project/synctree-runtime:1.4.2.1
+        imagePullPolicy: IfNotPresent
+        resources:
+          requests:
+            cpu: "1"
+            memory: "2Gi"
+          limits:
+            cpu: "2"
+            memory: "4Gi"
+        securityContext:
+          privileged: true
+        volumeMounts:
+        - name: deploy-configmap
+          mountPath: "/root/deploy"
+        - name: nginx-runtime-conf
+          mountPath: "/opt/nginx-config"
+        - name: log
+          mountPath: "/home/ubuntu/apps/synctree-runtime/logs"
+        - name: user-storage
+          mountPath: "/home/ubuntu/user-storage"
+        - name: shared
+          mountPath: "/home/ubuntu/shared"
+        command: ["/bin/bash", "-c", "sh /root/deploy/deploy-runtime.sh"]
+      volumes:
+      - name: deploy-configmap
+        configMap:
+          name: deploy-configmap
+      - name: nginx-runtime-conf
+        configMap:
+          name: nginx-runtime-conf
+      - name: log
+        hostPath:
+          path: "/var/log/synctree/logs-group/runtime-log"
+          type: DirectoryOrCreate 
+      - name: user-storage
+        hostPath:
+          path: "/data/store"
+          type: DirectoryOrCreate
+      - name: shared
+        hostPath:
+          path: "/data/shared"
+          type: DirectoryOrCreate
+      imagePullSecrets:
+        - name: private-repo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: synctree-batch-runtime
+  namespace: synctree
+spec:
+  replicas: 1 #batch service는 1개 고정
+  selector:
+    matchLabels:
+      app: batch #label setting
+  template:
+    metadata:
+      labels:
+        app: batch #label setting
+    spec:
+      containers:
+      - name: synctree-batch-agent
+        image: repo.synctreestudio.com/synctree-studio-project/synctree-runtime:1.4.2.2
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          privileged: true
+        volumeMounts:
+        - name: deploy-configmap
+          mountPath: "/root/deploy"
+        - name: log
+          mountPath: "/home/ubuntu/apps/synctree-runtime/logs"
+        command: ["/bin/bash", "-c", "sh /root/deploy/batch-runtime.sh"]
+        resources:
+          requests:
+            cpu: "1"
+            memory: "2Gi"
+          limits:
+            cpu: "2"
+            memory: "4Gi"
+      volumes:
+      - name: deploy-configmap
+        configMap:
+          name: deploy-configmap
+      - name: log
+        hostPath:
+          path: "/var/log/synctree/logs-group/batch-log"
+          type: DirectoryOrCreate
+      imagePullSecrets:
+        - name: private-repo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: synctree-runtime
+  namespace: synctree
+  labels:
+    app: runtime #label setting
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    protocol: TCP
+    targetPort: 80
+  selector:
+    app: runtime
+
+
